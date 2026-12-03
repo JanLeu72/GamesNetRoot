@@ -36,7 +36,7 @@
   </form>
 
   <div class="login-links">
-    <a href="https://www.netroot.ch/user/create">{{ 'login.register' | translate }}</a>
-    <a href="https://www.netroot.ch/user/forgot-password">{{ 'login.forgot' | translate }}</a>
+    <a [href]="'https://www.netroot.ch/user/create?lang=' + locale.language()">{{ 'login.register' | translate }}</a>
+    <a [href]="'https://www.netroot.ch/user/forgot-password?lang=' + locale.language()">{{ 'login.forgot' | translate }}</a>
   </div>
 </section>

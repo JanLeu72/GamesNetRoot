@@ -19,7 +19,7 @@ export class LoginComponent {
   private readonly auth = inject(AuthenticationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly locale = inject(LanguageService);
+  protected readonly locale = inject(LanguageService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly form = inject(NonNullableFormBuilder).group({

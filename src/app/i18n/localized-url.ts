@@ -1,5 +1,5 @@
 export const DEFAULT_LANGUAGE = 'de';
-export const languages = [DEFAULT_LANGUAGE, 'en', 'es', 'fr'] as const;
+export const languages = [DEFAULT_LANGUAGE, 'en', 'es', 'fr', 'it'] as const;
 export type Language = (typeof languages)[number];
 
 export function supportedLanguage(value: string | null): Language | undefined {

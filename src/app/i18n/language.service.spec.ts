@@ -6,6 +6,7 @@ import de from '../../../public/i18n/de.json';
 import en from '../../../public/i18n/en.json';
 import es from '../../../public/i18n/es.json';
 import fr from '../../../public/i18n/fr.json';
+import italian from '../../../public/i18n/it.json';
 import { App } from '../app';
 import { appConfig } from '../app.config';
 import { LanguageService } from './language.service';
@@ -29,7 +30,7 @@ describe('Games HTTP translations', () => {
     http.expectNone('/i18n/es.json');
 
     const locale = TestBed.inject(LanguageService);
-    for (const [language, dictionary] of [['en', en], ['es', es]] as const) {
+    for (const [language, dictionary] of [['en', en], ['es', es], ['it', italian]] as const) {
       const selection = locale.select(language);
       await vi.waitFor(() => http.expectOne('/i18n/' + language + '.json').flush(dictionary));
       await selection;

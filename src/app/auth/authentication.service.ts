@@ -4,7 +4,7 @@ import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError
 import { environment } from '../../environments/environment';
 
 interface NetRootSession {
-  id: number;
+  id: string;
   username: string;
   token: string;
 }
@@ -93,7 +93,9 @@ export class AuthenticationService {
   }
 
   private isActive(session: NetRootSession | null): session is NetRootSession {
-    if (!session || !Number.isInteger(session.id) || session.id <= 0 ||
+    if (!session || typeof session.id !== 'string' ||
+        !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(session.id) ||
+        session.id === '00000000-0000-0000-0000-000000000000' ||
         typeof session.username !== 'string' || !session.username.trim() ||
         typeof session.token !== 'string') return false;
 
@@ -101,7 +103,7 @@ export class AuthenticationService {
       const parts = session.token.split('.');
       if (parts.length !== 3 || parts.some((part) => !part)) return false;
       const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
-      return Number(payload.id) === session.id &&
+      return payload.id === session.id &&
         typeof payload.exp === 'number' && Number.isFinite(payload.exp) &&
         payload.exp * 1000 > Date.now();
     } catch {

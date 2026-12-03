@@ -22,9 +22,9 @@ describe('NetRoot Games authentication', () => {
   const sessionUrl = environment.oauthServiceUrl + 'user/session';
   const profileUrl = environment.netRootApi + 'player-profile';
   const session = (exp: number) => ({
-    id: 42,
+    id: '12345678-1234-1234-1234-123456789abc',
     username: 'spieler',
-    token: 'e30.' + btoa(JSON.stringify({ id: '42', exp })) + '.signature',
+    token: 'e30.' + btoa(JSON.stringify({ id: '12345678-1234-1234-1234-123456789abc', exp })) + '.signature',
   });
   const activeSession = () => session(Math.floor(Date.now() / 1000) + 3600);
 
