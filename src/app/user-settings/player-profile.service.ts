@@ -19,7 +19,7 @@ type Session = ReturnType<AuthenticationService['activeSession']>;
 export class PlayerProfileService {
   private readonly auth = inject(AuthenticationService);
   private readonly http = inject(HttpClient);
-  private readonly url = environment.netRootApi + 'player-profile';
+  private readonly url = environment.gameApi + 'player-profile';
   private readonly refresh = signal(0);
   private readonly saved = signal<{ session: Session; profile: PlayerProfile } | null>(null);
   private readonly lookup = toSignal(combineLatest([

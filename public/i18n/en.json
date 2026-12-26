@@ -82,6 +82,14 @@
     "play": "Play now"
   },
   "brick": {
+    "completionTime": "Time",
+    "selectRankedLevel": "Ranked level",
+    "selectLevelPrompt": "Select a level",
+    "leaderboard": "Level time leaderboard",
+    "loadingTimes": "Loading best times…",
+    "retryTimes": "Retry loading times",
+    "noLevelTimes": "No times have been recorded for this level yet.",
+    "unknownPlayer": "Unknown player",
     "allGames": "All games",
     "intro": "Guide the ball with the paddle and clear every brick.",
     "level": "Level",
@@ -92,6 +100,8 @@
     "practice": "Practice mode. Your progress isn’t saved here.",
     "arena": "Brick Breaker play area",
     "countdown": "The ball launches in {{count}} seconds.",
+    "countdownOne": "The ball launches in one second.",
+    "countdownSpoken": { "1": "one", "2": "two", "3": "three" },
     "loading": "Loading level…",
     "loadError": "Could not load the level.",
     "retry": "Try again",

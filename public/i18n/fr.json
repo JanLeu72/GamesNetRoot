@@ -82,6 +82,14 @@
     "play": "Jouer"
   },
   "brick": {
+    "completionTime": "Temps de jeu",
+    "selectRankedLevel": "Niveau classé",
+    "selectLevelPrompt": "Choisir un niveau",
+    "leaderboard": "Classement des meilleurs temps",
+    "loadingTimes": "Chargement des meilleurs temps…",
+    "retryTimes": "Recharger les meilleurs temps",
+    "noLevelTimes": "Aucun temps enregistré pour ce niveau.",
+    "unknownPlayer": "Joueur inconnu",
     "allGames": "Tous les jeux",
     "intro": "Dirige la balle avec la raquette et détruis toutes les briques.",
     "level": "Niveau",
@@ -92,6 +100,8 @@
     "practice": "Mode entraînement. Ta progression n’est pas enregistrée ici.",
     "arena": "Zone de jeu de Brick Breaker",
     "countdown": "La balle part dans {{count}} secondes.",
+    "countdownOne": "La balle part dans une seconde.",
+    "countdownSpoken": { "1": "un", "2": "deux", "3": "trois" },
     "loading": "Chargement du niveau…",
     "loadError": "Impossible de charger le niveau.",
     "retry": "Réessayer",

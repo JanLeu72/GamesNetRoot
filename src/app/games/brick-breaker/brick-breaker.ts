@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   afterNextRender,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -11,11 +12,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthenticationService } from '../../auth/authentication.service';
 import { LanguageService } from '../../i18n/language.service';
-import { board, BrickBreakerGame, BrickBreakerLevel, GameStatus, loadBrickBreakerGame } from './brick-breaker-game';
+import { board, BrickBreakerGame, BrickBreakerLevel, GameStatus, LevelTime, loadBrickBreakerGame } from './brick-breaker-game';
 
 const leftKeys = ['arrowleft', 'a'];
 const rightKeys = ['arrowright', 'd'];
@@ -29,6 +31,7 @@ const rightKeys = ['arrowright', 'd'];
 })
 export class BrickBreaker {
   private readonly http = inject(HttpClient);
+  private readonly translate = inject(TranslateService);
   private readonly auth = inject(AuthenticationService);
   private readonly router = inject(Router);
   protected readonly locale = inject(LanguageService);
@@ -41,14 +44,29 @@ export class BrickBreaker {
   private readonly heldKeys = new Set<string>();
   private game?: BrickBreakerGame;
   private requestedLevel?: number;
+  private completionId?: string;
+  private leaderboardRequest?: Subscription;
   private countdownTimer?: ReturnType<typeof setInterval>;
 
   protected readonly level = signal<BrickBreakerLevel | null>(null);
+  protected readonly unlockedLevels = computed(() =>
+    this.availableLevels().filter((number) => number <= (this.level()?.highestUnlockedLevel ?? 1)));
+  protected readonly availableLevels = computed(() => {
+    const level = this.level();
+    return level?.availableLevels ?? Array.from(
+      { length: Math.max(level?.highestUnlockedLevel ?? 1, level?.level ?? 1) }, (_, index) => index + 1);
+  });
+  protected readonly leaderboardLevel = signal(1);
+  protected readonly leaderboardState = signal<'loading' | 'error' | LevelTime[]>([]);
+  protected readonly leaderboardTimes = computed(() => this.leaderboardLevel() === this.level()?.level
+    ? this.times()
+    : this.leaderboardState());
   protected readonly status = signal<GameStatus | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<'level' | 'graphics' | null>(null);
   protected readonly saveState = signal<'saving' | 'failed' | null>(null);
   protected readonly bestScore = signal(0);
+  protected readonly times = signal<LevelTime[]>([]);
   protected readonly practice = signal(false);
   protected readonly countdown = signal<number | null>(null);
 
@@ -86,7 +104,7 @@ export class BrickBreaker {
     this.error.set(null);
     this.loading.set(true);
     this.requestedLevel = number;
-    this.http.get<BrickBreakerLevel>(environment.netRootApi + 'brick-breaker/level', {
+    this.http.get<BrickBreakerLevel>(environment.gameApi + 'brick-breaker/level', {
       headers: { Authorization: 'Bearer ' + session.token },
       params: number === undefined ? {} : { number },
     }).pipe(
@@ -105,10 +123,42 @@ export class BrickBreaker {
     });
   }
 
-  protected start(): void {
+  protected selectRankedLevel(number: number): void {
+    if (!this.unlockedLevels().includes(number)) return;
+    this.practice.set(false);
+    this.loadLevel(number);
+  }
+
+  protected selectLeaderboard(number: number): void {
+    this.leaderboardRequest?.unsubscribe();
+    this.leaderboardLevel.set(number);
+    if (number === this.level()?.level) return;
+
+    const session = this.auth.activeSession();
+    if (!session) {
+      this.redirectToLogin();
+      return;
+    }
+
+    this.leaderboardState.set('loading');
+    this.leaderboardRequest = this.http.get<LevelTime[]>(environment.gameApi + 'brick-breaker/leaderboard/' + number, {
+      headers: { Authorization: 'Bearer ' + session.token },
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (times) => this.leaderboardState.set(times),
+      error: (response: HttpErrorResponse) => {
+        this.leaderboardState.set('error');
+        if (response.status === 401) {
+          this.auth.invalidateSession();
+          this.redirectToLogin();
+        }
+      },
+    });
+  }
+
+  protected start(replay = false): void {
     if (!this.game || this.loading() || this.error() || this.saveState() || this.countdown() !== null) return;
     const level = this.level();
-    if (this.status()?.phase === 'won' && level?.hasNext) {
+    if (!replay && this.status()?.phase === 'won' && level?.hasNext) {
       this.loadLevel(level.level + 1);
       return;
     }
@@ -118,6 +168,13 @@ export class BrickBreaker {
     } else if (this.status()?.phase !== 'playing') {
       this.countDownToStart();
     }
+  }
+
+  protected formatTime(milliseconds: number): string {
+    const hundredths = Math.floor(milliseconds / 10);
+    const seconds = Math.floor(hundredths / 100);
+    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+      + '.' + String(hundredths % 100).padStart(2, '0');
   }
 
   private countDownToStart(): void {
@@ -139,8 +196,8 @@ export class BrickBreaker {
     if (typeof window.SpeechSynthesisUtterance !== 'function' || !window.speechSynthesis) return;
 
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(['eins', 'zwei', 'drei'][number - 1]);
-    utterance.lang = 'de-DE';
+    const utterance = new SpeechSynthesisUtterance(this.translate.instant(`brick.countdownSpoken.${number}`));
+    utterance.lang = this.locale.language();
     utterance.rate = 1.1;
     window.speechSynthesis.speak(utterance);
   }
@@ -166,13 +223,18 @@ export class BrickBreaker {
 
     this.saveState.set('saving');
     // Let the write finish if the player navigates away from the game.
-    this.http.post<void>(environment.netRootApi + 'brick-breaker/result', {
+    this.http.post<LevelTime[] | null>(environment.gameApi + 'brick-breaker/result', {
       level: level.level,
       score: status.score,
       won: status.phase === 'won',
+      ...(status.phase === 'won' ? {
+        attemptId: this.completionId ??= crypto.randomUUID(),
+        elapsedMilliseconds: Math.max(1, Math.round(status.elapsedMilliseconds)),
+      } : {}),
     }, { headers: { Authorization: 'Bearer ' + session.token } }).subscribe({
-      next: () => {
+      next: (times) => {
         if (this.destroyRef.destroyed) return;
+        if (times) this.times.set(times);
         this.bestScore.update((best) => Math.max(best, status.score));
         this.saveState.set(null);
       },
@@ -238,6 +300,8 @@ export class BrickBreaker {
       this.heldKeys.clear();
       this.level.set(level);
       this.bestScore.set(level.bestScore ?? 0);
+      this.times.set(level.times ?? []);
+      this.selectLeaderboard(level.level);
       this.game = this.zone.runOutsideAngular(() => createGame(
         this.canvas().nativeElement,
         level,
@@ -249,6 +313,7 @@ export class BrickBreaker {
           this.status.set(status);
           this.loading.set(false);
           if (previousPhase !== status.phase && (status.phase === 'won' || status.phase === 'lost')) {
+            this.completionId = undefined;
             this.saveResult();
           }
         },

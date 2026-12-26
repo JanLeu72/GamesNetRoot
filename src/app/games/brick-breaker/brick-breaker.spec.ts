@@ -10,8 +10,8 @@ import { BrickBreaker } from './brick-breaker';
 import { BrickBreakerLevel, GameStatus, loadBrickBreakerGame } from './brick-breaker-game';
 
 const level = { level: 1, rows: 4, columns: 8, lives: 3 };
-const url = environment.netRootApi + 'brick-breaker/level';
-const resultUrl = environment.netRootApi + 'brick-breaker/result';
+const url = environment.gameApi + 'brick-breaker/level';
+const resultUrl = environment.gameApi + 'brick-breaker/result';
 
 describe('BrickBreaker', () => {
   let fixture: ComponentFixture<BrickBreaker>;
@@ -39,6 +39,7 @@ describe('BrickBreaker', () => {
           ) => {
             const publish = (phase: GameStatus['phase']) => onStatus({
               phase, score: phase === 'won' ? 3200 : 0, lives: level.lives, remaining: level.rows * level.columns,
+              elapsedMilliseconds: phase === 'won' ? 62340 : 0,
             });
             publish('ready');
             winLevel = () => publish('won');
@@ -115,15 +116,22 @@ describe('BrickBreaker', () => {
     const view: HTMLElement = fixture.nativeElement;
     expect(view.textContent).toContain('Fortschritt wird gespeichert');
     const result = http.expectOne({ method: 'POST', url: resultUrl });
-    expect(result.request.body).toEqual({ level: 1, score: 3200, won: true });
+    expect(result.request.body).toEqual({
+      level: 1, score: 3200, won: true, attemptId: expect.any(String), elapsedMilliseconds: 62340,
+    });
     expect(result.request.headers.get('Authorization')).toBe('Bearer test-token');
     result.flush(null, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
     expect(view.querySelector('button')?.textContent).toContain('Erneut speichern');
     view.querySelector('button')!.click();
-    http.expectOne(resultUrl).flush(null, { status: 204, statusText: 'No Content' });
+    const retry = http.expectOne(resultUrl);
+    expect(retry.request.body).toEqual(result.request.body);
+    retry.flush([{ rank: 1, playerName: 'Robin', elapsedMilliseconds: 62340 }]);
+
     fixture.detectChanges();
 
+    expect(view.textContent).toContain('Robin');
+    expect(view.textContent).toContain('1:02.34');
     expect(view.querySelector('button')?.textContent).toContain('Nächstes Level');
     view.querySelector('button')!.click();
     const nextUrl = url + '?number=2';
@@ -137,9 +145,41 @@ describe('BrickBreaker', () => {
     expect(destroyGame).toHaveBeenCalledOnce();
     expect(view.querySelector('dd')?.textContent).toBe('2');
     winLevel();
-    http.expectOne(resultUrl).flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne(resultUrl).flush([], { status: 200, statusText: 'OK' });
     fixture.detectChanges();
     expect(view.querySelector('button')?.textContent).toContain('Level wiederholen');
+  });
+
+  it('compares another level without leaving the current game and replays an unlocked level for time', async () => {
+    const levelThree = { ...level, level: 3, highestUnlockedLevel: 3, availableLevels: [1, 2, 3, 4] };
+    http.expectOne(url).flush(levelThree);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const view: HTMLElement = fixture.nativeElement;
+    const gameLevel = view.querySelector('select')!;
+    const rankingLevel = view.querySelector<HTMLSelectElement>('details select')!;
+    expect(Array.from(gameLevel.options, (option) => option.value)).toEqual(['1', '2', '3']);
+    expect(Array.from(rankingLevel.options, (option) => option.value)).toEqual(['1', '2', '3', '4']);
+
+    rankingLevel.value = '4';
+    rankingLevel.dispatchEvent(new Event('change'));
+    const leaderboard = http.expectOne(environment.gameApi + 'brick-breaker/leaderboard/4');
+    expect(leaderboard.request.headers.get('Authorization')).toBe('Bearer test-token');
+    leaderboard.flush([{ rank: 1, playerName: 'Robin', elapsedMilliseconds: 45780 }]);
+    fixture.detectChanges();
+    expect(view.querySelector('details')?.textContent).toContain('Robin');
+    expect(view.querySelector('details')?.textContent).toContain('0:45.78');
+    expect(view.querySelector('dd')?.textContent).toBe('3');
+
+    gameLevel.value = '1';
+    gameLevel.dispatchEvent(new Event('change'));
+    http.expectOne(url + '?number=1').flush({ ...levelThree, level: 1 });
+    await fixture.whenStable();
+    winLevel();
+    const result = http.expectOne(resultUrl);
+    expect(result.request.body).toMatchObject({ level: 1, won: true, elapsedMilliseconds: 62340 });
+    result.flush([]);
   });
 
   it('starts at the saved level and shows the saved best score', async () => {

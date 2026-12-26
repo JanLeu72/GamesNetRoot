@@ -46,6 +46,7 @@ class BrickBreakerScene extends Phaser.Scene {
   private ball!: Phaser.Physics.Arcade.Body;
   private readonly paddleWidth: number;
   private readonly speed: number;
+  private runningSince = 0;
 
   constructor(
     private readonly level: BrickBreakerLevel,
@@ -53,7 +54,7 @@ class BrickBreakerScene extends Phaser.Scene {
     private readonly onStatus: (status: GameStatus) => void,
   ) {
     super('brick-breaker');
-    this.status = { phase: 'ready', score: 0, lives: level.lives, remaining: 0 };
+    this.status = { phase: 'ready', score: 0, lives: level.lives, remaining: 0, elapsedMilliseconds: 0 };
     this.paddleWidth = level.paddleWidth ?? paddle.width;
     this.speed = level.ballSpeed ?? ballSpeed;
   }
@@ -91,6 +92,7 @@ class BrickBreakerScene extends Phaser.Scene {
 
   override update(): void {
     if (this.status.phase !== 'playing' || this.ball.top < board.height) return;
+    this.stopTimer();
     this.status.lives--;
     this.physics.pause();
     this.status.phase = this.status.lives > 0 ? 'ready' : 'lost';
@@ -102,6 +104,7 @@ class BrickBreakerScene extends Phaser.Scene {
     if (!this.ball || this.status.phase === 'playing') return;
     if (this.status.phase === 'won' || this.status.phase === 'lost') this.resetLevel();
     if (this.status.phase === 'ready') this.launchBall(0.48);
+    this.runningSince = performance.now();
     this.status.phase = 'playing';
     this.physics.resume();
     this.publishStatus();
@@ -110,6 +113,7 @@ class BrickBreakerScene extends Phaser.Scene {
   pause(): void {
     if (this.status.phase !== 'playing') return;
     this.physics.pause();
+    this.stopTimer();
     this.status.phase = 'paused';
     this.publishStatus();
   }
@@ -152,6 +156,7 @@ class BrickBreakerScene extends Phaser.Scene {
     this.status.score += 100;
     this.status.remaining--;
     if (this.status.remaining === 0) {
+      this.stopTimer();
       this.status.phase = 'won';
       this.ball.stop();
       this.physics.pause();
@@ -162,6 +167,7 @@ class BrickBreakerScene extends Phaser.Scene {
   private resetLevel(): void {
     this.status.phase = 'ready';
     this.status.score = 0;
+    this.status.elapsedMilliseconds = 0;
     this.status.lives = this.level.lives;
     this.status.remaining = this.bricks.length;
     for (const brick of this.bricks) {
@@ -170,6 +176,10 @@ class BrickBreakerScene extends Phaser.Scene {
     }
     this.movePaddle(board.width / 2);
     this.parkBall();
+  }
+
+  private stopTimer(): void {
+    this.status.elapsedMilliseconds += performance.now() - this.runningSince;
   }
 
   private parkBall(): void {

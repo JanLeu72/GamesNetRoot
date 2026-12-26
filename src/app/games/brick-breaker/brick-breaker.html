@@ -6,6 +6,22 @@
     <p class="mt-2 text-sm text-slate-700">Fang den Ball mit dem Schläger und räume alle {{ 'brick.bricks' | translate }} ab.</p>
   </header>
 
+  @if (level(); as currentLevel) {
+    <label class="mt-4 flex items-center gap-2 text-sm font-medium">
+      {{ 'brick.selectRankedLevel' | translate }}
+      <select #levelPicker class="rounded border border-slate-300 bg-white px-2 py-1"
+        [disabled]="loading() || !!saveState() || countdown() !== null || status()?.phase === 'playing' || status()?.phase === 'paused'"
+        (change)="selectRankedLevel(+levelPicker.value)">
+        @if (practice()) {
+          <option value="" disabled selected>{{ 'brick.selectLevelPrompt' | translate }}</option>
+        }
+        @for (number of unlockedLevels(); track number) {
+          <option [value]="number" [selected]="!practice() && number === currentLevel.level">{{ number }}</option>
+        }
+      </select>
+    </label>
+  }
+
   @if (status(); as game) {
     <dl class="game-stats my-3 grid grid-cols-3 gap-2 text-center text-sm sm:grid-cols-5">
       <div class="rounded-lg bg-white p-2"><dt class="text-slate-600">{{ 'brick.level' | translate }}</dt><dd class="font-semibold">{{ level()?.level }}</dd></div>
@@ -41,7 +57,7 @@
     @if (countdown(); as number) {
       <div class="pointer-events-none absolute inset-0 grid place-items-center">
         <span aria-hidden="true" class="game-countdown tabular-nums">{{ number }}</span>
-        <span class="sr-only" role="status">{{ 'brick.countdown' | translate: { count: number } }}</span>
+        <span class="sr-only" role="status">{{ (number === 1 ? 'brick.countdownOne' : 'brick.countdown') | translate: { count: number } }}</span>
       </div>
     } @else if (loading() || error() || (status() && status()?.phase !== 'playing')) {
       <div class="pointer-events-none absolute inset-0 grid place-items-center bg-indigo-950/20 p-3 text-center">
@@ -62,6 +78,9 @@
                 @default { {{ (game.lives === level()?.lives ? 'brick.ready' : 'brick.readyBall') | translate: { level: level()?.level } }} }
               }
             </p>
+            @if (game.phase === 'won') {
+              <p class="mt-2 tabular-nums">{{ 'brick.completionTime' | translate }} {{ formatTime(game.elapsedMilliseconds) }}</p>
+            }
             @if (saveState() === 'saving') {
               <p role="status" class="mt-3">{{ 'brick.saving' | translate }}</p>
             } @else if (saveState() === 'failed') {
@@ -76,6 +95,11 @@
                   @default { {{ 'brick.start' | translate }} }
                 }
               </button>
+              @if (game.phase === 'won' && level()?.hasNext) {
+                <button type="button" class="pointer-events-auto mt-2 block w-full underline" (click)="start(true)">
+                  {{ 'brick.repeat' | translate }}
+                </button>
+              }
             }
           }
         </div>
@@ -91,4 +115,37 @@
       <button type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100" (click)="pause()">{{ 'brick.pause' | translate }}</button>
     }
   </div>
+  @if (level()) {
+    <details class="mt-6 rounded-xl bg-white p-4">
+      <summary class="cursor-pointer font-semibold">{{ 'brick.leaderboard' | translate }}</summary>
+      <label class="my-3 flex items-center gap-2 text-sm">
+        {{ 'brick.level' | translate }}
+        <select #rankingPicker class="rounded border border-slate-300 bg-white px-2 py-1"
+          (change)="selectLeaderboard(+rankingPicker.value)">
+          @for (number of availableLevels(); track number) {
+            <option [value]="number" [selected]="number === leaderboardLevel()">{{ number }}</option>
+          }
+        </select>
+      </label>
+      @let entries = leaderboardTimes();
+      @if (entries === 'loading') {
+        <p role="status">{{ 'brick.loadingTimes' | translate }}</p>
+      } @else if (entries === 'error') {
+        <button type="button" class="underline" (click)="selectLeaderboard(leaderboardLevel())">{{ 'brick.retryTimes' | translate }}</button>
+      } @else if (entries.length) {
+        <ol class="mt-2 list-decimal divide-y pl-6">
+          @for (entry of entries; track entry.rank) {
+            <li class="py-2">
+              <span class="flex justify-between gap-4">
+                <span>{{ entry.playerName || ('brick.unknownPlayer' | translate) }}</span>
+                <span class="font-semibold tabular-nums">{{ formatTime(entry.elapsedMilliseconds) }}</span>
+              </span>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="text-sm text-slate-600">{{ 'brick.noLevelTimes' | translate }}</p>
+      }
+    </details>
+  }
 </section>

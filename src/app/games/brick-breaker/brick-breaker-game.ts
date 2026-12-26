@@ -10,6 +10,15 @@ export interface BrickBreakerLevel {
   paddleWidth?: number;
   hasNext?: boolean;
   bestScore?: number;
+  highestUnlockedLevel?: number;
+  availableLevels?: number[];
+  times?: LevelTime[];
+}
+
+export interface LevelTime {
+  rank: number;
+  playerName: string | null;
+  elapsedMilliseconds: number;
 }
 
 export interface GameStatus {
@@ -17,6 +26,7 @@ export interface GameStatus {
   score: number;
   lives: number;
   remaining: number;
+  elapsedMilliseconds: number;
 }
 
 export interface BrickBreakerGame {

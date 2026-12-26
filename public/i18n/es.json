@@ -82,6 +82,14 @@
     "play": "Jugar"
   },
   "brick": {
+    "completionTime": "Tiempo de juego",
+    "selectRankedLevel": "Nivel puntuable",
+    "selectLevelPrompt": "Elige un nivel",
+    "leaderboard": "Clasificación de mejores tiempos",
+    "loadingTimes": "Cargando los mejores tiempos…",
+    "retryTimes": "Volver a cargar los tiempos",
+    "noLevelTimes": "Aún no hay tiempos registrados para este nivel.",
+    "unknownPlayer": "Jugador desconocido",
     "allGames": "Todos los juegos",
     "intro": "Guía la bola con la pala y elimina todos los ladrillos.",
     "level": "Nivel",
@@ -92,6 +100,8 @@
     "practice": "Modo de práctica. Tu progreso no se guarda aquí.",
     "arena": "Zona de juego de Brick Breaker",
     "countdown": "La bola sale en {{count}} segundos.",
+    "countdownOne": "La bola sale en un segundo.",
+    "countdownSpoken": { "1": "uno", "2": "dos", "3": "tres" },
     "loading": "Cargando nivel…",
     "loadError": "No se pudo cargar el nivel.",
     "retry": "Reintentar",

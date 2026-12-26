@@ -20,7 +20,7 @@ describe('NetRoot Games authentication', () => {
   const storageKey = 'netroot.games.session';
   const loginUrl = environment.oauthServiceUrl + 'user/authenticate?language=de';
   const sessionUrl = environment.oauthServiceUrl + 'user/session';
-  const profileUrl = environment.netRootApi + 'player-profile';
+  const profileUrl = environment.gameApi + 'player-profile';
   const session = (exp: number) => ({
     id: '12345678-1234-1234-1234-123456789abc',
     username: 'spieler',
@@ -85,7 +85,7 @@ describe('NetRoot Games authentication', () => {
     expect(router.url).toBe(gameUrl);
     const level = TestBed.inject(HttpTestingController).expectOne({
       method: 'GET',
-      url: environment.netRootApi + 'brick-breaker/level?number=4',
+      url: environment.gameApi + 'brick-breaker/level?number=4',
     });
     expect(level.request.headers.get('Authorization')).toBe('Bearer ' + auth.token);
     level.flush(null, { status: 503, statusText: 'Unavailable' });
@@ -118,7 +118,7 @@ describe('NetRoot Games authentication', () => {
       request.flush({ displayName: 'Spielername42' });
     });
     await vi.waitFor(() => {
-      const request = http.expectOne(environment.netRootApi + 'brick-breaker/level');
+      const request = http.expectOne(environment.gameApi + 'brick-breaker/level');
       expect(request.request.headers.get('Authorization')).toBe('Bearer ' + session.token);
       request.flush(null, { status: 503, statusText: 'Unavailable' });
     });
@@ -290,7 +290,7 @@ describe('NetRoot Games authentication', () => {
     const harness = await pending;
     const router = TestBed.inject(Router);
     expect(router.url).toBe('/');
-    const catalog = environment.netRootApi + 'games?lang=';
+    const catalog = environment.gameApi + 'games?lang=';
     const brick = {
       slug: 'brick-breaker',
       name: 'Brick Breaker',
@@ -318,7 +318,7 @@ describe('NetRoot Games authentication', () => {
     const details = router.navigateByUrl(card.getAttribute('href')!);
     await rejectSession();
     await details;
-    await vi.waitFor(() => http.expectOne(environment.netRootApi + 'games/brick-breaker?lang=fr').flush({
+    await vi.waitFor(() => http.expectOne(environment.gameApi + 'games/brick-breaker?lang=fr').flush({
       ...brick,
       description: 'Dirige la balle.',
       screenshotImage: '/images/games/brick-breaker-level-4.png',

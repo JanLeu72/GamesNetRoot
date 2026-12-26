@@ -82,6 +82,14 @@
     "play": "Gioca ora"
   },
   "brick": {
+    "completionTime": "Tempo di gioco",
+    "selectRankedLevel": "Livello in classifica",
+    "selectLevelPrompt": "Scegli un livello",
+    "leaderboard": "Classifica dei migliori tempi",
+    "loadingTimes": "Caricamento dei tempi…",
+    "retryTimes": "Ricarica i migliori tempi",
+    "noLevelTimes": "Nessun tempo registrato per questo livello.",
+    "unknownPlayer": "Giocatore sconosciuto",
     "allGames": "Tutti i giochi",
     "intro": "Guida la pallina con la racchetta e distruggi tutti i mattoni.",
     "level": "Livello",
@@ -92,6 +100,8 @@
     "practice": "Modalità allenamento. I progressi non vengono salvati.",
     "arena": "Area di gioco di Brick Breaker",
     "countdown": "La pallina parte tra {{count}} secondi.",
+    "countdownOne": "La pallina parte tra un secondo.",
+    "countdownSpoken": { "1": "uno", "2": "due", "3": "tre" },
     "loading": "Caricamento del livello…",
     "loadError": "Impossibile caricare il livello.",
     "retry": "Riprova",

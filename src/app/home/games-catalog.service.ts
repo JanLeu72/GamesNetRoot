@@ -26,7 +26,7 @@ type CatalogResult<T> =
 export class GamesCatalogService {
   private readonly http = inject(HttpClient);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly url = environment.netRootApi + 'games';
+  private readonly url = environment.gameApi + 'games';
 
   list(lang: string) {
     return this.load<GameSummary[]>(this.url, lang);

@@ -82,6 +82,14 @@
     "play": "Jetzt spielen"
   },
   "brick": {
+    "completionTime": "Spielzeit",
+    "selectRankedLevel": "Gewertetes Level",
+    "selectLevelPrompt": "Level auswählen",
+    "leaderboard": "Bestzeiten-Rangliste",
+    "loadingTimes": "Lade Bestzeiten …",
+    "retryTimes": "Bestzeiten erneut laden",
+    "noLevelTimes": "Für dieses Level gibt es noch keine Bestzeiten.",
+    "unknownPlayer": "Unbekannter Spieler",
     "allGames": "Alle Spiele",
     "intro": "Lenke den Ball mit dem Schläger und räume alle Steine ab.",
     "level": "Level",
@@ -92,6 +100,8 @@
     "practice": "Übungsmodus. Dein Fortschritt wird hier nicht gespeichert.",
     "arena": "Brick Breaker Spielfeld",
     "countdown": "Ball startet in {{count}} Sekunden.",
+    "countdownOne": "Ball startet in einer Sekunde.",
+    "countdownSpoken": { "1": "eins", "2": "zwei", "3": "drei" },
     "loading": "Level wird geladen …",
     "loadError": "Das Level konnte nicht geladen werden.",
     "retry": "Erneut versuchen",
